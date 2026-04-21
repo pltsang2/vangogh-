@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>視覺藝術課：走進梵高的色彩世界</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --font-size: 40px;
+            --img-height: 40vh;
+            --opt-img-height: 25vh; 
+            --text-pos-y: 8vh;
+            --media-pos-y: 0vh;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000000;
+            color: #FFFF00;
+            font-family: "PingFang HK", "Heiti TC", sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #settings-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 20px; 
+            padding: 8px 15px;
+            background-color: rgba(51, 51, 51, 0.6);
+            color: #FFF;
+            border: 2px solid #FFF;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 100;
+            transition: background-color 0.3s;
+        }
+
+        #settings-btn:active {
+            background-color: rgba(51, 51, 51, 1);
+        }
+
+        #main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: var(--text-pos-y);
+            padding-bottom: 20px;
+            width: 100%;
+        }
+
+        #text-content {
+            font-size: var(--font-size);
+            font-weight: bold;
+            line-height: 1.4;
+            width: 90%;
+            text-align: center;
+            min-height: 80px;
+            z-index: 10;
+        }
+
+        #media-wrapper {
+            flex: 1; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            transform: translateY(var(--media-pos-y));
+        }
+
+        #image-content {
+            height: var(--img-height);
+            max-width: 90%;
+            object-fit: contain;
+            border: 5px solid #333;
+            border-radius: 15px;
+            display: none;
+        }
+
+        /* 更新：選項容器寬度拉闊，準備平分營幕 */
+        #options-container {
+            display: none;
+            flex-direction: row;
+            justify-content: center;
+            gap: 4vw; /* 使用視窗比例作為間距 */
+            width: 96vw; /* 佔據幾乎整個畫面的寬度 */
+        }
+
+        /* 更新：選項卡片自動平分空間 */
+        .option-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #000000; 
+            border: 6px solid #FFFFFF; 
+            border-radius: 20px;
+            padding: 2vw 2vw 1vw 2vw;
+            cursor: pointer;
+            flex: 1; /* 關鍵：讓左右兩張卡片自動均分剩餘空間 */
+            transition: transform 0.2s;
+        }
+
+        .option-card:active {
+            transform: scale(0.95);
+        }
+
+        /* 更新：圖片大小自動調節，不裁切 */
+        .option-img {
+            width: 100%; /* 寬度自動填滿卡片 */
+            height: var(--opt-img-height); 
+            object-fit: contain; /* 關鍵：保持圖片原本比例，完整顯示在框內 */
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 3px solid #FFF; 
+            background-color: #FFF;
+        }
+
+        .option-text {
+            font-size: calc(var(--font-size) * 0.9);
+            color: #FFFFFF; 
+            font-weight: bold;
+            text-align: center;
+        }
+
+        #next-btn {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            font-size: 35px;
+            padding: 20px 40px;
+            background-color: #008800;
+            color: white;
+            border: 4px solid #FFF;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            display: none;
+        }
+
+        #settings-modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(0,0,0,0.95);
+            z-index: 200;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .setting-row {
+            margin: 10px 0; 
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            width: 80%;
+            justify-content: space-between;
+        }
+
+        .setting-controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .setting-btn {
+            font-size: 30px;
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background-color: #555;
+            color: white;
+            border: 3px solid white;
+            cursor: pointer;
+        }
+
+        .setting-btn:active {
+            background-color: #888;
+        }
+
+        #close-settings {
+            margin-top: 30px;
+            font-size: 30px;
+            padding: 15px 40px;
+            background-color: #880000;
+            color: white;
+            border: 3px solid white;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+        }
+
+        #start-btn {
+            font-size: 60px;
+            padding: 40px 80px;
+            background-color: #008800;
+            color: yellow;
+            border: 5px solid yellow;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <button id="start-btn" onclick="startGame()">開始學習</button>
+    </div>
+
+    <button id="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
+
+    <div id="main-container">
+        <div id="text-content"></div>
+        <div id="media-wrapper">
+            <img id="image-content" src="" alt="圖片">
+            <div id="options-container"></div>
+        </div>
+    </div>
+
+    <button id="next-btn" onclick="nextPage()">下一頁 ➔</button>
+
+    <div id="settings-modal">
+        <div class="setting-row">
+            <span>文字大小：</span>
+            <div class="setting-controls">
+                <button class="setting-btn" onclick="adjustSetting('font', -5)">-</button>
+                <button class="setting-btn" onclick="adjustSetting('font', 5)">+</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>課文圖片大小：</span>
+            <div class="setting-controls">
+                <button class="setting-btn" onclick="adjustSetting('img', -5)">-</button>
+                <button class="setting-btn" onclick="adjustSetting('img', 5)">+</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>選項圖片大小：</span>
+            <div class="setting-controls">
+                <button class="setting-btn" onclick="adjustSetting('opt-img', -5)">-</button>
+                <button class="setting-btn" onclick="adjustSetting('opt-img', 5)">+</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>文字位置 (往上/往下)：</span>
+            <div class="setting-controls">
+                <button class="setting-btn" onclick="adjustSetting('text-y', -2)">↑</button>
+                <button class="setting-btn" onclick="adjustSetting('text-y', 2)">↓</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>圖片位置 (往上/往下)：</span>
+            <div class="setting-controls">
+                <button class="setting-btn" onclick="adjustSetting('media-y', -2)">↑</button>
+                <button class="setting-btn" onclick="adjustSetting('media-y', 2)">↓</button>
+            </div>
+        </div>
+        <button id="close-settings" onclick="toggleSettings()">完成</button>
+    </div>
+
+    <script>
+        const storyData = [
+       { text: "梵高是世界上很有名的畫家，他出生在荷蘭。", img: "images/1.png" },
+            { text: "他原本不是畫家，長大後才決定要專心畫畫。", img: "images/a.webp" },
+            { text: "他以前生活很窮，常常不夠錢買麵包和顏料。", img: "images/Gemini_Generated_Image_qbz0bwqbz0bwqbz0 (1).png" },
+            { text: "幸好，他有一個很疼他的弟弟叫西奧，經常給他錢，鼓勵他畫畫。", img: "images/c.jpg" },
+            { text: "梵高的畫有什麼特別？他特別喜歡用非常明亮的「黃色」和「深藍色」。", img: "images/d.jpg" },
+            { text: "他畫畫的方法很特別，喜歡把顏料擠出來。", img: "images/Gemini_Generated_Image_ll6vfjll6vfjll6v.png" },
+            { text: "顏料厚厚地塗在畫布上，摸上去會有凹凸不平的感覺。", img: "images/Gemini_Generated_Image_3c6d6a3c6d6a3c6d.png" },
+            { text: "他最喜歡畫身邊的東西，例如他住的房間、農夫。", img: "images/vangogh1-jumbo.jpg" },
+            { text: "還有他最出名的花——《向日葵》。", img: "images/e.jpg" },
+            { text: "他也常常看著鏡子畫自己的臉，記錄心情，這叫做「自畫像」。", img: "images/f.jpg" },
+            { text: "梵高有一幅超級有名的畫，叫做《星夜》。", img: "images/g.webp" },
+            { text: "這幅畫是他生病住在醫院時，看著窗外的晚上畫出來的。", img: "images/h.jpg" },
+            { text: "畫裡的晚上很熱鬧！天空不是靜靜的，而是像海浪一樣轉著圈圈。", img: "images/i.jpg" },
+            { text: "天上有一個很亮的黃色月亮，還有很多顆發光的大星星。", img: "images/j.avif" },
+            { text: "在畫面的左邊，有一棵很高很黑的柏樹。", img: "images/k.jpg" },
+            { text: "樹像火一樣伸向天空；下面還有一個安靜睡覺的小村莊。", img: "images/l.jpg" }
+        ];
+
+        const quizData = [
+            {
+                question: "1. 梵高出生在哪個國家？",
+                hintText: "梵高是世界上很有名的畫家，他出生在荷蘭。",
+                options: [
+                    { text: "A. 荷蘭", img: "images/1.png" }, 
+                    { text: "B. 法國", img: "images/2.jpg" }  
+                ],
+                answer: 0
+            },
+            {
+                question: "2. 誰經常給梵高錢，鼓勵他繼續畫畫？",
+                hintText: "幸好，他有一個很疼他的弟弟叫西奧，經常給他錢，鼓勵他畫畫。",
+                options: [
+                    { text: "A. 他的朋友", img: "images/3.jpg" },
+                    { text: "B. 他的弟弟西奧", img: "images/4.jpg" }
+                ],
+                answer: 1
+            },
+            {
+                question: "3. 梵高畫畫時，喜歡把顏料塗得怎樣？",
+                hintText: "顏料厚厚地塗在畫布上，摸上去會有凹凸不平的感覺。",
+                options: [
+                    { text: "A. 很薄很平滑", img: "images/Gemini_Generated_Image_wiajz4wiajz4wiaj (1).png" }, 
+                    { text: "B. 很厚，凹凸不平", img: "images/Gemini_Generated_Image_ll6vfjll6vfjll6v.png" } 
+                ],
+                answer: 1
+            },
+            {
+                question: "4. 梵高特別喜歡用哪兩種顏色？",
+                hintText: "梵高的畫有什麼特別？他特別喜歡用非常明亮的「黃色」和「深藍色」。",
+                options: [
+                    { text: "A. 黃色和藍色", img: "images/d.jpg" },
+                    { text: "B. 黑色和灰色", img: "images/images.png" } 
+                ],
+                answer: 0
+            },
+            {
+                question: "5. 梵高最出名的花是什麼花？",
+                hintText: "還有他最出名的花——《向日葵》。",
+                options: [
+                    { text: "A. 玫瑰花", img: "images/rose.jpg" },
+                    { text: "B. 向日葵", img: "images/sunflower.webp" }
+                ],
+                answer: 1
+            },
+            {
+                question: "6. 梵高看著鏡子畫自己的臉，這叫做什麼畫？",
+                hintText: "他也常常看著鏡子畫自己的臉，記錄心情，這叫做「自畫像」。",
+                options: [
+                    { text: "A. 自畫像", img: "images/resize.jpg" },
+                    { text: "B. 風景畫", img: "images/land.jpg" }
+                ],
+                answer: 0
+            },
+            {
+                question: "7. 名畫《星夜》是梵高看著什麼時候的風景畫的？",
+                hintText: "這幅畫是他生病住在醫院時，看著窗外的晚上畫出來的。",
+                options: [
+                    { text: "A. 晚上的天空", img: "images/night.png" },
+                    { text: "B. 早上的太陽", img: "images/morning.jpg" }
+                ],
+                answer: 0
+            },
+            {
+                question: "8. 在《星夜》這幅畫中，天空看起來像怎樣？",
+                hintText: "畫裡的晚上很熱鬧！天空不是靜靜的，而是像海浪一樣轉著圈圈。",
+                options: [
+                    { text: "A. 靜靜的沒有動", img: "images/night.png" },
+                    { text: "B. 像海浪一樣轉圈圈", img: "images/i.jpg" }
+                ],
+                answer: 1
+            },
+            {
+                question: "9. 在《星夜》這幅畫裡，天上發光的是什麼？",
+                hintText: "天上有一個很亮的黃色月亮，還有很多顆發光的大星星。",
+                options: [
+                    { text: "A. 飛機", img: "images/images.jpg" }, 
+                    { text: "B. 月亮和星星", img: "images/j.avif" }
+                ],
+                answer: 1
+            },
+            {
+                question: "10. 在《星夜》畫面的旁邊，有一棵很高很黑的植物，那是什麼樹？",
+                hintText: "在畫面的左邊，有一棵很高很黑的柏樹。",
+                options: [
+                    { text: "A. 柏樹", img: "images/k.jpg" },
+                    { text: "B. 蘋果樹", img: "images/61497d6fd680e.jpg" } 
+                ],
+                answer: 0
+            }
+        ];
+
+        let currentStage = 'story'; 
+        let currentIndex = 0;
+        
+        let fontSize = 40;
+        let imgHeight = 40; 
+        let optImgHeight = 25; 
+        let textPosY = 8;    
+        let mediaPosY = 0;   
+        
+        let isProcessingAnswer = false; 
+
+        const textContent = document.getElementById('text-content');
+        const imageContent = document.getElementById('image-content');
+        const nextBtn = document.getElementById('next-btn');
+        const optionsContainer = document.getElementById('options-container');
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            let elem = document.documentElement;
+            if (elem.requestFullscreen) { elem.requestFullscreen().catch(err => console.log("Fullscreen blocked")); } 
+            else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); }
+
+            let utterance = new SpeechSynthesisUtterance("開始");
+            utterance.volume = 0; 
+            window.speechSynthesis.speak(utterance);
+            setTimeout(renderPage, 500);
+        }
+
+        function renderPage() {
+            window.speechSynthesis.cancel(); 
+            isProcessingAnswer = false;
+
+            if (currentStage === 'story') {
+                let data = storyData[currentIndex];
+                textContent.innerText = data.text;
+                imageContent.src = data.img;
+                imageContent.style.display = 'block';
+                optionsContainer.style.display = 'none';
+                nextBtn.style.display = 'block';
+                speak(data.text);
+            } 
+            else if (currentStage === 'quiz') {
+                if (currentIndex >= quizData.length) {
+                    textContent.innerText = "好叻！你完成了所有的小測驗！";
+                    imageContent.style.display = 'none';
+                    optionsContainer.style.display = 'none';
+                    nextBtn.style.display = 'none';
+                    showFireworks(3000); 
+                    speak(textContent.innerText);
+                    return;
+                }
+
+                let data = quizData[currentIndex];
+                textContent.innerText = data.question;
+                
+                imageContent.style.display = 'none'; 
+                nextBtn.style.display = 'none'; 
+                
+                optionsContainer.innerHTML = '';
+                data.options.forEach((opt, index) => {
+                    let card = document.createElement('div');
+                    card.className = 'option-card';
+                    card.onclick = () => checkAnswer(index, data.answer);
+                    let img = document.createElement('img');
+                    img.src = opt.img;
+                    img.className = 'option-img';
+                    let text = document.createElement('div');
+                    text.className = 'option-text';
+                    text.innerText = opt.text;
+                    card.appendChild(img);
+                    card.appendChild(text);
+                    optionsContainer.appendChild(card);
+                });
+                optionsContainer.style.display = 'flex';
+
+                let fullSpeech = data.hintText + "。 問題是：" + data.question + "。 是" + data.options[0].text + "，還是" + data.options[1].text + "？";
+                speak(fullSpeech);
+            }
+        }
+
+        function showFireworks(durationStr = 2000) {
+            var duration = durationStr;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 1000 };
+
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) { return clearInterval(interval); }
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function checkAnswer(selectedIndex, correctIndex) {
+            if (isProcessingAnswer) return; 
+            window.speechSynthesis.cancel();
+            
+            if (selectedIndex === correctIndex) {
+                isProcessingAnswer = true;
+                speak("答對了！非常棒！");
+                showFireworks(2000); 
+                
+                setTimeout(() => {
+                    currentIndex++;
+                    renderPage();
+                }, 2500); 
+            } else {
+                speak("再試一次吧！");
+            }
+        }
+
+        function nextPage() {
+            if (currentStage === 'story') {
+                currentIndex++;
+                if (currentIndex >= storyData.length) {
+                    currentStage = 'quiz';
+                    currentIndex = 0;
+                }
+                renderPage();
+            }
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                let utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-HK'; 
+                utterance.rate = 0.8; 
+                utterance.pitch = 1;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function toggleSettings() {
+            let modal = document.getElementById('settings-modal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function adjustSetting(type, amount) {
+            if (type === 'font') {
+                fontSize += amount;
+                if (fontSize < 20) fontSize = 20;
+                document.documentElement.style.setProperty('--font-size', fontSize + 'px');
+            } else if (type === 'img') {
+                imgHeight += amount;
+                if (imgHeight < 10) imgHeight = 10;
+                document.documentElement.style.setProperty('--img-height', imgHeight + 'vh');
+            } else if (type === 'opt-img') {
+                optImgHeight += amount;
+                if (optImgHeight < 10) optImgHeight = 10;
+                document.documentElement.style.setProperty('--opt-img-height', optImgHeight + 'vh');
+            } else if (type === 'text-y') {
+                textPosY += amount;
+                if (textPosY < 0) textPosY = 0;
+                if (textPosY > 40) textPosY = 40;
+                document.documentElement.style.setProperty('--text-pos-y', textPosY + 'vh');
+            } else if (type === 'media-y') {
+                mediaPosY += amount;
+                if (mediaPosY < -30) mediaPosY = -30;
+                if (mediaPosY > 30) mediaPosY = 30;
+                document.documentElement.style.setProperty('--media-pos-y', mediaPosY + 'vh');
+            }
+        }
+    </script>
+</body>
+</html>
